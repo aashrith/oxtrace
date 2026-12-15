@@ -118,9 +118,7 @@ pub fn parse_response_encoding(data: &[u8]) -> Option<ResponseEncoding> {
             continue;
         };
         let value = value.trim();
-        if name.eq_ignore_ascii_case("content-encoding")
-            && value.eq_ignore_ascii_case("gzip")
-        {
+        if name.eq_ignore_ascii_case("content-encoding") && value.eq_ignore_ascii_case("gzip") {
             enc.gzip = true;
         }
         if name.eq_ignore_ascii_case("transfer-encoding")
@@ -172,8 +170,9 @@ pub fn dechunk(data: &[u8]) -> Vec<u8> {
 /// Decompresses gzip data, returning the plaintext. Returns an empty vec on error.
 /// Bounded to `max_bytes` of output to limit memory usage.
 pub fn decompress_gzip(data: &[u8], max_bytes: usize) -> Vec<u8> {
-    use flate2::read::GzDecoder;
     use std::io::Read;
+
+    use flate2::read::GzDecoder;
     let mut decoder = GzDecoder::new(data);
     let mut out = vec![0u8; max_bytes];
     let mut total = 0;
@@ -286,7 +285,8 @@ mod tests {
 
     #[test]
     fn parses_gzip_content_encoding() {
-        let resp = b"HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ncontent-type: application/json\r\n\r\n";
+        let resp =
+            b"HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ncontent-type: application/json\r\n\r\n";
         let enc = parse_response_encoding(resp).unwrap();
         assert!(enc.gzip);
         assert!(!enc.chunked);
@@ -302,7 +302,8 @@ mod tests {
 
     #[test]
     fn parses_gzip_and_chunked() {
-        let resp = b"HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ntransfer-encoding: chunked\r\n\r\n";
+        let resp =
+            b"HTTP/1.1 200 OK\r\ncontent-encoding: gzip\r\ntransfer-encoding: chunked\r\n\r\n";
         let enc = parse_response_encoding(resp).unwrap();
         assert!(enc.gzip);
         assert!(enc.chunked);
@@ -349,9 +350,9 @@ mod tests {
 
     #[test]
     fn decompress_gzip_roundtrip() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
         use std::io::Write;
+
+        use flate2::{Compression, write::GzEncoder};
         let original = br#"{"usage":{"input_tokens":25,"output_tokens":154}}"#;
         let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
         encoder.write_all(original).unwrap();
@@ -362,9 +363,9 @@ mod tests {
 
     #[test]
     fn decompress_gzip_bounded() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
         use std::io::Write;
+
+        use flate2::{Compression, write::GzEncoder};
         let original = vec![b'x'; 8192];
         let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
         encoder.write_all(&original).unwrap();
@@ -382,9 +383,9 @@ mod tests {
 
     #[test]
     fn scan_usage_from_gzip_body() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
         use std::io::Write;
+
+        use flate2::{Compression, write::GzEncoder};
         let json = br#"{"usage":{"input_tokens":25,"output_tokens":154}}"#;
         let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
         encoder.write_all(json).unwrap();
@@ -402,9 +403,9 @@ mod tests {
 
     #[test]
     fn dechunk_then_decompress_gzip() {
-        use flate2::write::GzEncoder;
-        use flate2::Compression;
         use std::io::Write;
+
+        use flate2::{Compression, write::GzEncoder};
         let json = br#"{"usage":{"prompt_tokens":12,"completion_tokens":7}}"#;
         let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
         encoder.write_all(json).unwrap();
